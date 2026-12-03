@@ -1,0 +1,28 @@
+name: Instagram のトークンを延長する
+
+# Instagram ログインの長期トークンは60日で切れ、切れた後は延長できない。
+# Facebook ログイン（IG_LOGIN=facebook）の場合はこのワークフローは不要。
+on:
+  schedule:
+    - cron: "41 2 1,15 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    if: vars.IG_LOGIN != 'facebook'
+    runs-on: ubuntu-latest
+    env:
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+      CARBAG_ROTATED_SECRETS: ${{ runner.temp }}/rotated.env
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - run: carbag refresh-tokens
+      - run: scripts/save_rotated_secrets.sh

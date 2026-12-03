@@ -13,13 +13,15 @@ class Product(BaseModel):
     category: str
     affiliate_url: str
     facts: list[str]
-    image: str | None = None
+    # 商品写真の公開URL（動画生成の参照画像。使用許諾のある画像のみ）
+    image_url: str | None = None
 
 
 class Character(BaseModel):
     name: str
     appearance: str
-    reference_image: str | None = None
+    # 動画生成サービス側で登録したキャラクターのID（Kling の Element ID）
+    element_id: str | None = None
 
 
 class Scene(BaseModel):

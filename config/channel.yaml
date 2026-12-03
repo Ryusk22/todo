@@ -7,8 +7,9 @@ character:
   appearance: >-
     a fictional Japanese woman in her late twenties, shoulder-length dark brown
     hair, natural makeup, wearing a beige knit top
-  # 任意: キャラクターの参照画像（AI生成したもの。実在人物の写真は不可）
-  reference_image: null
+  # 任意: Kling に登録したキャラクターの Element ID（毎回同じ顔にするため）。
+  # 登録に使う画像はAI生成したものに限る。実在人物の写真は使わないこと。
+  element_id: null
 
 scene:
   # 「隣の車線の車から、信号待ちの車内を見る」構図

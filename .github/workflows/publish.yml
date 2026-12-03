@@ -24,6 +24,9 @@ jobs:
       ISSUE_TITLE: ${{ github.event.issue.title }}
       ISSUE_NUMBER: ${{ github.event.issue.number }}
       PLATFORMS: ${{ vars.PLATFORMS || 'instagram,youtube,tiktok' }}
+      IG_LOGIN: ${{ vars.IG_LOGIN }}
+      CARBAG_ROTATED_SECRETS: ${{ runner.temp }}/rotated.env
+      ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
       IG_USER_ID: ${{ secrets.IG_USER_ID }}
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
@@ -65,6 +68,10 @@ jobs:
           # 投稿済みの記録を残し、再実行しても二重投稿しないようにする
           gh release upload "post-$POST_ID" "out/$POST_ID/meta.json" --clobber
           exit $code
+
+      - name: 更新されたトークンを保存
+        if: always()
+        run: scripts/save_rotated_secrets.sh
 
       - name: 結果を Issue に書く
         if: always() && steps.fetch.outcome == 'success'

@@ -48,16 +48,14 @@ def cmd_generate(args: argparse.Namespace) -> int:
         return 1
 
     provider = get_provider(args.provider)
-    references = tuple(
-        config_dir / path for path in (channel.character.reference_image, product.image) if path
-    )
     raw = post_dir / "raw.mp4"
     provider.generate(
         VideoRequest(
             prompt=script.video_prompt,
             duration_seconds=channel.scene.duration_seconds,
             output=raw,
-            reference_images=references,
+            reference_image_urls={"Product": product.image_url} if product.image_url else {},
+            element_ids={"Woman": channel.character.element_id} if channel.character.element_id else {},
         )
     )
 
@@ -119,6 +117,14 @@ def cmd_publish(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def cmd_refresh_tokens(args: argparse.Namespace) -> int:
+    from .publish.instagram import refresh_token
+
+    refresh_token()
+    print("Instagram のトークンを延長しました")
+    return 0
+
+
 def cmd_linkpage(args: argparse.Namespace) -> int:
     config_dir = Path(args.config)
     html = build_link_page(load_products(config_dir), load_channel(config_dir))
@@ -147,6 +153,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--platforms", default="instagram,youtube,tiktok")
     p.add_argument("--video-url", help="動画の公開URL（URL取り込み方式のプラットフォーム用）")
     p.set_defaults(func=cmd_publish)
+
+    rt = sub.add_parser("refresh-tokens", help="期限のあるトークンを延長する")
+    rt.set_defaults(func=cmd_refresh_tokens)
 
     lp = sub.add_parser("linkpage", help="商品リンクまとめページを生成する")
     lp.add_argument("--output", default="docs/index.html")

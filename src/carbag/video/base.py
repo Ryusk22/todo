@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
@@ -10,8 +10,10 @@ class VideoRequest:
     prompt: str
     duration_seconds: int
     output: Path
-    # 任意の参照画像（キャラクター・商品）。対応していないプロバイダは無視する。
-    reference_images: tuple[Path, ...] = ()
+    # 参照素材。キーはプロンプト内での呼び名（"Woman" / "Product"）。
+    # 対応していないプロバイダは無視する。
+    reference_image_urls: dict[str, str] = field(default_factory=dict)
+    element_ids: dict[str, str] = field(default_factory=dict)
 
 
 class VideoProvider(Protocol):
