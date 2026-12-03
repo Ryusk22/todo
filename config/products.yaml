@@ -1,0 +1,30 @@
+# 紹介する商品のリスト。
+#
+# facts には「公式サイトや商品パッケージに書かれている事実」だけを書くこと。
+# 台本はここに書かれた内容だけを根拠に作られる（書いていない効能は台本に出ない）。
+# affiliate_url は ASP（A8.net など）で提携承認された広告リンクを貼る。
+#
+# 下の2件は動作確認用のダミー。実際の提携商品に置き換えること。
+products:
+  - id: sample-lip
+    name: サンプル リップバーム
+    brand: サンプルブランド
+    category: リップケア
+    affiliate_url: https://example.com/affiliate/sample-lip
+    facts:
+      - スティックタイプのリップバーム
+      - 無香料
+      - 内容量 4g
+    # 任意: 商品の実物写真（動画生成の参照画像に使う。使用許諾のある画像のみ）
+    image: null
+
+  - id: sample-hand-cream
+    name: サンプル ハンドクリーム
+    brand: サンプルブランド
+    category: ハンドケア
+    affiliate_url: https://example.com/affiliate/sample-hand-cream
+    facts:
+      - チューブタイプのハンドクリーム
+      - 内容量 50g
+      - ベタつきにくいテクスチャー（メーカー公式の説明）
+    image: null

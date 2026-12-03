@@ -1,0 +1,81 @@
+name: 動画を生成して承認待ちにする
+
+on:
+  schedule:
+    # 毎日 17:23 JST (08:23 UTC)
+    - cron: "23 8 * * *"
+  workflow_dispatch:
+    inputs:
+      product:
+        description: 商品ID（空なら日替わり）
+        required: false
+      provider:
+        description: 動画生成プロバイダ（空ならリポジトリ変数 VIDEO_PROVIDER）
+        required: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency: generate
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      VIDEO_API_KEY: ${{ secrets.VIDEO_API_KEY }}
+      PROVIDER: ${{ inputs.provider || vars.VIDEO_PROVIDER || 'mock' }}
+      PRODUCT: ${{ inputs.product }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ffmpeg と日本語フォントを入れる
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-cjk
+      - run: pip install .
+
+      - name: 台本と動画を生成
+        id: gen
+        run: |
+          args=(--provider "$PROVIDER")
+          if [ -n "$PRODUCT" ]; then args+=(--product "$PRODUCT"); fi
+          if [ -z "$ANTHROPIC_API_KEY" ]; then args+=(--mock-script); fi
+          post_dir=$(carbag generate "${args[@]}")
+          echo "post_dir=$post_dir" >> "$GITHUB_OUTPUT"
+          echo "post_id=$(basename "$post_dir")" >> "$GITHUB_OUTPUT"
+
+      - name: 動画をリリースに保存し、承認用の Issue を作る
+        env:
+          POST_DIR: ${{ steps.gen.outputs.post_dir }}
+          POST_ID: ${{ steps.gen.outputs.post_id }}
+        run: |
+          tag="post-$POST_ID"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag は作成済みのため何もしません"
+            exit 0
+          fi
+          gh release create "$tag" "$POST_DIR/final.mp4" "$POST_DIR/meta.json" \
+            --prerelease --title "$tag" --notes "承認待ちの動画"
+          video_url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/final.mp4"
+          {
+            echo "## 動画"
+            echo "$video_url"
+            echo
+            echo "## キャプション"
+            echo '```'
+            python -c "import json,sys; print(json.load(open(sys.argv[1], encoding='utf-8'))['caption'])" "$POST_DIR/meta.json"
+            echo '```'
+            echo
+            echo "## セリフ"
+            python -c "import json,sys; print(json.load(open(sys.argv[1], encoding='utf-8'))['spoken_line'])" "$POST_DIR/meta.json"
+            echo
+            echo "---"
+            echo "投稿するには \`approved\` ラベルを付けてください。ボツにするときは Issue を閉じるだけで構いません。"
+          } > body.md
+          gh label create review --color FBCA04 --force
+          gh label create approved --color 0E8A16 --force
+          gh issue create --title "[review] $POST_ID" --label review --body-file body.md

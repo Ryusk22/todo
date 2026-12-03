@@ -1,0 +1,36 @@
+# チャンネル（AIキャラクター）の設定
+
+character:
+  name: ミナ
+  # 動画生成プロンプトに毎回入れる外見の固定記述（英語）。
+  # 実在の人物・有名人に似せる記述は書かないこと。
+  appearance: >-
+    a fictional Japanese woman in her late twenties, shoulder-length dark brown
+    hair, natural makeup, wearing a beige knit top
+  # 任意: キャラクターの参照画像（AI生成したもの。実在人物の写真は不可）
+  reference_image: null
+
+scene:
+  # 「隣の車線の車から、信号待ちの車内を見る」構図
+  setting: >-
+    seen from the neighboring car at a red light, she sits in the driver's seat
+    of a white luxury SUV with the window rolled down, daytime city street,
+    handheld smartphone footage, vertical 9:16
+  duration_seconds: 8
+
+# 動画ごとに日替わりで使うお題。{category} は商品カテゴリに置き換わる。
+themes:
+  - カバンの中の1番のお気に入りを見せて
+  - 今持ってる{category}を見せて
+  - 今日カバンに入れてきたものを1つ見せて
+  - 最近買ってよかったものを見せて
+
+# プロフィールに貼る商品リンクまとめページのURL（GitHub Pages など）
+link_page_url: https://example.com/links
+
+disclosure:
+  # 画面に常時焼き込むテロップ
+  overlay_pr: PR
+  overlay_ai: AI生成
+  # キャプション末尾に必ず付ける文
+  caption_note: ※この動画はAIで生成したフィクションです。登場人物は実在しません。アフィリエイト広告を含みます。

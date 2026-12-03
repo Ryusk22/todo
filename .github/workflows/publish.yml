@@ -1,0 +1,78 @@
+name: 承認された動画を投稿する
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency: publish
+
+jobs:
+  publish:
+    # リポジトリのオーナー本人が approved ラベルを付けたときだけ動く
+    if: >-
+      github.event.label.name == 'approved' &&
+      github.event.sender.login == github.repository_owner &&
+      startsWith(github.event.issue.title, '[review] ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE_TITLE: ${{ github.event.issue.title }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      PLATFORMS: ${{ vars.PLATFORMS || 'instagram,youtube,tiktok' }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+      TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+      TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+
+      - name: 承認された動画を取得
+        id: fetch
+        run: |
+          post_id="${ISSUE_TITLE#\[review\] }"
+          if ! [[ "$post_id" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "Issue タイトルから投稿IDを読み取れません" >&2
+            exit 1
+          fi
+          mkdir -p "out/$post_id"
+          gh release download "post-$post_id" --dir "out/$post_id" --pattern final.mp4 --pattern meta.json
+          echo "post_id=$post_id" >> "$GITHUB_OUTPUT"
+
+      - name: 投稿
+        id: publish
+        env:
+          POST_ID: ${{ steps.fetch.outputs.post_id }}
+        run: |
+          set +e
+          carbag publish "out/$POST_ID" --platforms "$PLATFORMS" \
+            --video-url "https://github.com/$GITHUB_REPOSITORY/releases/download/post-$POST_ID/final.mp4" \
+            > result.txt 2>&1
+          code=$?
+          cat result.txt
+          # 投稿済みの記録を残し、再実行しても二重投稿しないようにする
+          gh release upload "post-$POST_ID" "out/$POST_ID/meta.json" --clobber
+          exit $code
+
+      - name: 結果を Issue に書く
+        if: always() && steps.fetch.outcome == 'success'
+        run: |
+          { echo "投稿結果:"; echo '```'; cat result.txt 2>/dev/null; echo '```'; } > comment.md
+          gh issue comment "$ISSUE_NUMBER" --body-file comment.md
+          if [ "${{ steps.publish.outcome }}" = "success" ]; then
+            gh issue close "$ISSUE_NUMBER"
+          else
+            gh issue edit "$ISSUE_NUMBER" --remove-label approved
+          fi
