@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import shutil
 import sys
 from pathlib import Path
 
@@ -47,17 +48,28 @@ def cmd_generate(args: argparse.Namespace) -> int:
         print(" / ".join(problems), file=sys.stderr)
         return 1
 
-    provider = get_provider(args.provider)
+    if args.script_only:
+        # 動画を手作業（Kling の Web 版など）で作るときに貼り付ける材料を出す
+        print(f"[動画プロンプト]\n{script.video_prompt}\n\n[セリフ]\n{script.spoken_line}\n\n[テロップ]\n{script.hook_text}")
+        return 0
+
     raw = post_dir / "raw.mp4"
-    provider.generate(
-        VideoRequest(
-            prompt=script.video_prompt,
-            duration_seconds=channel.scene.duration_seconds,
-            output=raw,
-            reference_image_urls={"Product": product.image_url} if product.image_url else {},
-            element_ids={"Woman": channel.character.element_id} if channel.character.element_id else {},
+    if args.raw_video:
+        # 手作業で作った動画を取り込む
+        shutil.copyfile(args.raw_video, raw)
+        provider_name = "manual"
+    else:
+        provider = get_provider(args.provider)
+        provider_name = provider.name
+        provider.generate(
+            VideoRequest(
+                prompt=script.video_prompt,
+                duration_seconds=channel.scene.duration_seconds,
+                output=raw,
+                reference_image_urls={"Product": product.image_url} if product.image_url else {},
+                element_ids={"Woman": channel.character.element_id} if channel.character.element_id else {},
+            )
         )
-    )
 
     final = post_dir / "final.mp4"
     render.render_final(
@@ -79,7 +91,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
             product_id=product.id,
             product_name=product.name,
             theme=theme,
-            provider=provider.name,
+            provider=provider_name,
             hook_text=script.hook_text,
             spoken_line=script.spoken_line,
             video_prompt=script.video_prompt,
@@ -155,6 +167,8 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--post-id")
     g.add_argument("--out", default="out")
     g.add_argument("--mock-script", action="store_true", help="Claude を呼ばず固定の台本を使う")
+    g.add_argument("--raw-video", help="動画生成をせず、手作業で作った動画ファイルを使う")
+    g.add_argument("--script-only", action="store_true", help="台本と動画プロンプトだけを表示して終わる")
     g.set_defaults(func=cmd_generate)
 
     p = sub.add_parser("publish", help="承認済みの動画を投稿する")

@@ -267,3 +267,19 @@ def test_drive_upload_puts_video_in_folder(post, monkeypatch):
     assert http.calls[0][2]["data"]["client_id"] == "cid"
     assert http.calls[1][2]["json"] == {"name": "p.mp4", "parents": ["folder1"]}
     assert http.calls[2][1] == "https://upload.example/d"
+
+
+def test_generate_accepts_hand_made_video(tmp_path, capsys):
+    from carbag.video import VideoRequest
+    from carbag.video.mock import MockProvider
+
+    hand_made = tmp_path / "from_web.mp4"
+    MockProvider().generate(VideoRequest(prompt="", duration_seconds=5, output=hand_made))
+    base = ["--config", str(CONFIG), "generate", "--mock-script", "--out", str(tmp_path), "--post-id", "m1"]
+    assert cli.main([*base, "--script-only"]) == 0
+    assert "[動画プロンプト]" in capsys.readouterr().out
+    assert not (tmp_path / "m1" / "final.mp4").exists()
+
+    assert cli.main([*base, "--raw-video", str(hand_made)]) == 0
+    assert load_meta(tmp_path / "m1").provider == "manual"
+    assert 4.5 < render.probe(tmp_path / "m1" / "final.mp4")["duration"] < 5.5
