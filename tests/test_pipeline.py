@@ -248,3 +248,22 @@ def test_publish_skips_platforms_already_posted(post, monkeypatch, capsys):
     assert code == 1  # instagram はシークレット未設定で失敗、youtube は再投稿しない
     assert "IG_USER_ID" in capsys.readouterr().err
     assert load_meta(video.parent).results == {"youtube": "https://www.youtube.com/shorts/done"}
+
+
+def test_drive_upload_puts_video_in_folder(post, monkeypatch):
+    from carbag import drive
+
+    monkeypatch.setenv("YT_CLIENT_ID", "cid")
+    monkeypatch.setenv("YT_CLIENT_SECRET", "cs")
+    monkeypatch.setenv("GDRIVE_REFRESH_TOKEN", "rt")
+    monkeypatch.setenv("GDRIVE_FOLDER_ID", "folder1")
+    monkeypatch.delenv("GDRIVE_CLIENT_ID", raising=False)
+    http = Recorder([
+        {"json": {"access_token": "at"}},
+        {"headers": {"Location": "https://upload.example/d"}},
+        {"json": {"id": "f1", "webViewLink": "https://drive.google.com/file/d/f1/view"}},
+    ])  # fmt: skip
+    assert drive.upload(post[0], "p.mp4", session=http) == "https://drive.google.com/file/d/f1/view"
+    assert http.calls[0][2]["data"]["client_id"] == "cid"
+    assert http.calls[1][2]["json"] == {"name": "p.mp4", "parents": ["folder1"]}
+    assert http.calls[2][1] == "https://upload.example/d"

@@ -38,6 +38,7 @@ AIで生成した架空のキャラクターが、車の中から「カバンの
 | variable | `IG_LOGIN` | `facebook` にするとタイアップ投稿ラベルも付ける |
 | secret | `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` | YouTube |
 | secret | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN` | TikTok |
+| secret | `GDRIVE_REFRESH_TOKEN`, `GDRIVE_FOLDER_ID` | 承認待ちの動画を Google ドライブにも置く（任意。スコープ `drive.file`。OAuth クライアントは `YT_CLIENT_ID` / `YT_CLIENT_SECRET` を共用、別にするなら `GDRIVE_CLIENT_ID` / `GDRIVE_CLIENT_SECRET`） |
 | secret | `ADMIN_TOKEN` | 更新されたトークンをシークレットに書き戻すための GitHub トークン（Secrets の書き込み権限） |
 | variable | `PLATFORMS` | 投稿先（既定 `instagram,youtube,tiktok`） |
 

@@ -117,6 +117,15 @@ def cmd_publish(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def cmd_drive_upload(args: argparse.Namespace) -> int:
+    from . import drive
+
+    post_dir = Path(args.post_dir)
+    meta = load_meta(post_dir)
+    print(drive.upload(post_dir / "final.mp4", f"{meta.post_id}.mp4"))
+    return 0
+
+
 def cmd_refresh_tokens(args: argparse.Namespace) -> int:
     from .publish.instagram import refresh_token
 
@@ -153,6 +162,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--platforms", default="instagram,youtube,tiktok")
     p.add_argument("--video-url", help="動画の公開URL（URL取り込み方式のプラットフォーム用）")
     p.set_defaults(func=cmd_publish)
+
+    du = sub.add_parser("drive-upload", help="承認待ちの動画を Google ドライブに置く")
+    du.add_argument("post_dir")
+    du.set_defaults(func=cmd_drive_upload)
 
     rt = sub.add_parser("refresh-tokens", help="期限のあるトークンを延長する")
     rt.set_defaults(func=cmd_refresh_tokens)

@@ -28,6 +28,12 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       VIDEO_API_KEY: ${{ secrets.VIDEO_API_KEY }}
       KLING_RESOLUTION: ${{ vars.KLING_RESOLUTION }}
+      GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+      GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+      GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
       PROVIDER: ${{ inputs.provider || vars.VIDEO_PROVIDER || 'mock' }}
       PRODUCT: ${{ inputs.product }}
     steps:
@@ -62,8 +68,14 @@ jobs:
           gh release create "$tag" "$POST_DIR/final.mp4" "$POST_DIR/meta.json" \
             --prerelease --title "$tag" --notes "承認待ちの動画"
           video_url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/final.mp4"
+          drive_url=""
+          if [ -n "$GDRIVE_REFRESH_TOKEN" ]; then
+            # ドライブに置けなくても承認フロー自体は止めない
+            drive_url=$(carbag drive-upload "$POST_DIR") || echo "::warning::Google ドライブへのアップロードに失敗しました"
+          fi
           {
             echo "## 動画"
+            if [ -n "$drive_url" ]; then echo "Google ドライブ: $drive_url"; echo; fi
             echo "$video_url"
             echo
             echo "## キャプション"
